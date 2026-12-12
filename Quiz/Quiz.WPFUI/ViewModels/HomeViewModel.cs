@@ -1,5 +1,4 @@
 ﻿using System.Net.Http;
-using System.Windows.Input;
 using Newtonsoft.Json;
 using Quiz.WPFUI.Interfaces;
 using Quiz.WPFUI.Models;
@@ -12,7 +11,7 @@ public class HomeViewModel : BaseViewModel
     private string _welcomeMessage = String.Empty;
     private readonly HttpClient _baseClient;
     private readonly HttpClient _quizClient;
-    private DomainLayer.Entities.Quiz _quiz;
+    private readonly DomainLayer.Entities.Quiz _quiz;
 
     public HomeViewModel(INavigationStore navigationStore, IHttpClientFactory factory, DomainLayer.Entities.Quiz quiz) : base(navigationStore)
     {
@@ -20,7 +19,7 @@ public class HomeViewModel : BaseViewModel
         _baseClient = factory.CreateClient("apiBaseAdress");
         _quizClient = factory.CreateClient("questions");
         WelcomeMessage = "Press the below button when you are ready. Make sure you have stabile internet, and good luck!";
-        StartCommand = new DelegateCommand(async void () => await StartExecute());
+        StartCommand = new AsyncDelegateCommand(StartExecute);
     }
 
     #region Proprieties
@@ -36,7 +35,7 @@ public class HomeViewModel : BaseViewModel
     #endregion
     
     #region Commands
-    public ICommand StartCommand { get; set; }
+    public AsyncDelegateCommand StartCommand { get; }
     #endregion
     
     #region Execute
@@ -50,18 +49,24 @@ public class HomeViewModel : BaseViewModel
         }
         try
         {
-            var response = await _quizClient.GetAsync("");
+            using var response = await _quizClient.GetAsync("");
             response.EnsureSuccessStatusCode();
             
             var content = await response.Content.ReadAsStringAsync();
             
-            JsonConvert.PopulateObject(content, _quiz);
-            
-            if(_quiz.Questions.Count == 0)
+            var nextQuiz = JsonConvert.DeserializeObject<DomainLayer.Entities.Quiz>(content);
+            if (nextQuiz?.Questions is not { Count: > 0 })
             {
                 WelcomeMessage = "The API is currently unavailable. Please try again later.";
                 return;
             }
+
+            // Replace the previous attempt in the shared quiz, including its answers.
+            _quiz.QuizId = nextQuiz.QuizId;
+            _quiz.Questions = nextQuiz.Questions;
+            _quiz.Answer.Clear();
+            _quiz.CurentQuestionIndex = 0;
+            _quiz.IsComplete = false;
         }
         catch (Exception)
         {

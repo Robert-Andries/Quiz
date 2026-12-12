@@ -6,6 +6,9 @@
              mc:Ignorable="d"
              d:DesignHeight="500" d:DesignWidth="750"
              FontSize="20">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="40" />
@@ -41,10 +44,18 @@
         </ItemsControl>
 
         <Button Content="Next Question"
+                Visibility="{Binding IsAnswering, Converter={StaticResource VisibleWhenTrue}}"
                 MaxHeight="40" MaxWidth="200"
                 FontSize="20" HorizontalAlignment="Right"
                 Margin="20, 0"
                 Grid.Row="5"
                 Command="{Binding NextQuestionCommand}" />
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right"
+                    Margin="20, 0" Visibility="{Binding ShowRecoveryOptions, Converter={StaticResource VisibleWhenTrue}}">
+            <Button Content="Back to start" Padding="12, 4" Command="{Binding BackToStartCommand}" />
+            <Button Content="Retry" Padding="12, 4" Margin="12, 0, 0, 0"
+                    Visibility="{Binding CanRetry, Converter={StaticResource VisibleWhenTrue}}"
+                    Command="{Binding RetryCommand}" />
+        </StackPanel>
     </Grid>
 </UserControl>

@@ -1,5 +1,4 @@
 ﻿using System.Net.Http;
-using System.Windows.Input;
 using Quiz.DomainLayer.Entities;
 using Quiz.DomainLayer.Value_Objects;
 using Quiz.WPFUI.Dto;
@@ -15,13 +14,16 @@ public class QuizViewModel : BaseViewModel
     private string _questionNumber = String.Empty;
     private List<QuestionSubmissionDto> _questionsDtos = new();
     private string _questionText = String.Empty;
+    private SubmissionResult? _result;
     #endregion
     
     public QuizViewModel(INavigationStore navigationStore, DomainLayer.Entities.Quiz quiz, Statistics statistics,
         IHttpClientFactory factory) : base(navigationStore)
     {
-        NextQuestionCommand = new DelegateCommand(async void () => await NextQuestionExecute());
         Quiz = quiz;
+        NextQuestionCommand = new AsyncDelegateCommand(NextQuestionExecute, () => IsAnswering);
+        RetryCommand = new AsyncDelegateCommand(SubmitAnswers, () => CanRetry);
+        BackToStartCommand = new DelegateCommand(() => NavigationStore.NavigateTo<HomeViewModel>());
         Statistics = statistics;
         ReloadDto();
         UpdateQuestionInfo();
@@ -36,6 +38,11 @@ public class QuizViewModel : BaseViewModel
     public Statistics Statistics { get; set; }
 
     public DomainLayer.Entities.Quiz Quiz { get; set; }
+
+    public bool IsAnswering => !Quiz.IsComplete;
+    public bool CanRetry => _result == SubmissionResult.Unavailable;
+    public bool ShowRecoveryOptions => _result is SubmissionResult.SessionExpired or SubmissionResult.Rejected
+        or SubmissionResult.Unavailable;
 
     public List<QuestionSubmissionDto> QuestionsDtos
     {
@@ -74,7 +81,9 @@ public class QuizViewModel : BaseViewModel
 
     #region Commands
 
-    public ICommand NextQuestionCommand { get; set; }
+    public AsyncDelegateCommand NextQuestionCommand { get; }
+    public AsyncDelegateCommand RetryCommand { get; }
+    public DelegateCommand BackToStartCommand { get; }
 
     #endregion
 
@@ -98,11 +107,10 @@ public class QuizViewModel : BaseViewModel
         Quiz.NextQuestion();
         if (Quiz.IsComplete)
         {
-            QuestionText = "Sit tight, calculating results...";
-            QuestionsDtos.Clear();
-            while (await Statistics.GetStatistics(Client, Quiz) == false)
-                await Task.Delay(3000);
-            NavigationStore.NavigateTo<FinishViewModel>();
+            OnPropertyChanged(nameof(IsAnswering));
+            QuestionsDtos = [];
+            QuestionNumber = "Quiz results";
+            await SubmitAnswers();
             return;
         }
         
@@ -113,6 +121,34 @@ public class QuizViewModel : BaseViewModel
     #endregion
 
     #region Methods
+    private async Task SubmitAnswers()
+    {
+        SetResult(null);
+        QuestionText = "Sit tight, calculating results...";
+        var result = await Statistics.GetStatistics(Client, Quiz);
+        if (result == SubmissionResult.Success)
+        {
+            NavigationStore.NavigateTo<FinishViewModel>();
+            return;
+        }
+
+        QuestionText = result switch
+        {
+            SubmissionResult.SessionExpired => "Your quiz session expired or could not be found. Please start a new quiz.",
+            SubmissionResult.Rejected => "The server rejected your answers. Please start a new quiz.",
+            _ => "We couldn't get your results. You can retry without losing your answers."
+        };
+        SetResult(result);
+    }
+
+    private void SetResult(SubmissionResult? result)
+    {
+        _result = result;
+        OnPropertyChanged(nameof(ShowRecoveryOptions));
+        OnPropertyChanged(nameof(CanRetry));
+        RetryCommand.RaiseCanExecuteChanged();
+    }
+
     private void ReloadDto()
     {
         QuestionsDtos = Quiz.CurrentQuestion!.Options

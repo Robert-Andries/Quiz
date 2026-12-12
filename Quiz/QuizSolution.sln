@@ -20,6 +20,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Quiz.Shared", "Quiz.Shared\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Quiz.ApiTests", "Quiz.ApiTests\Quiz.ApiTests.csproj", "{2EA60300-D3C4-4982-AB35-1A2C0CF0B9DC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Quiz.WPFUI.Tests", "Quiz.WPFUI.Tests\Quiz.WPFUI.Tests.csproj", "{DCC218CA-86BA-41F7-BFA8-43D5333EFA3A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -62,6 +64,10 @@ Global
 		{2EA60300-D3C4-4982-AB35-1A2C0CF0B9DC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2EA60300-D3C4-4982-AB35-1A2C0CF0B9DC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2EA60300-D3C4-4982-AB35-1A2C0CF0B9DC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DCC218CA-86BA-41F7-BFA8-43D5333EFA3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DCC218CA-86BA-41F7-BFA8-43D5333EFA3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DCC218CA-86BA-41F7-BFA8-43D5333EFA3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DCC218CA-86BA-41F7-BFA8-43D5333EFA3A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{F372BDED-5F7B-4C4E-9491-17E0A0157000} = {1044A0EE-2B2D-4074-831A-691C3D599EE8}

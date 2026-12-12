@@ -14,8 +14,8 @@ public static class AddViewModels
     {
         service.AddScoped<INavigationStore, NavigationStore>();
         service.AddScoped<MainViewModel>();
-        service.AddScoped<HomeViewModel>();
-        service.AddScoped<QuizViewModel>();
+        service.AddTransient<HomeViewModel>();
+        service.AddTransient<QuizViewModel>();
         service.AddScoped<FinishViewModel>();
         
         return service;
