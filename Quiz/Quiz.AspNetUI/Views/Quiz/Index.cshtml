@@ -33,6 +33,7 @@
     <section class="options-section">
         <form class="questionsForm" asp-action="Index" method="post">
             <input type="hidden" name="QuizId" value="@Model.QuizId"/>
+            <input type="hidden" name="QuestionId" value="@Model.CurrentQuestion.Id"/>
             
             @for (var i = 0; i < Model.CurrentQuestion.Options.Count; i++)
             {

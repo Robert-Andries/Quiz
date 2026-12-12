@@ -92,6 +92,17 @@ public class QuizController : Controller
                 new { message = "An internal error has occured! Please try again later." });
         }
 
+        if (quiz.IsComplete)
+            return RedirectToAction("Index", "Finish", new { quizId = quiz.Id });
+
+        if (vm.QuestionId != quiz.CurrentQuestion!.Id)
+        {
+            _logger.LogInformation("Ignored answer for question {QuestionId}: it is not the current question.",
+                vm.QuestionId);
+            ModelState.Clear();
+            return View(new QuizViewModel(quiz));
+        }
+
         quiz.Answer.Add(new SelectedAnswer
         {
             QuestionId = quiz.CurrentQuestion!.Id,

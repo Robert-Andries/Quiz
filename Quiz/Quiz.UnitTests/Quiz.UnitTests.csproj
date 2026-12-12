@@ -20,6 +20,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Quiz.ApplicationLayer\Quiz.ApplicationLayer.csproj"/>
+        <ProjectReference Include="..\Quiz.AspNetUI\Quiz.AspNetUI.csproj"/>
         <ProjectReference Include="..\Quiz.DomainLayer\Quiz.DomainLayer.csproj"/>
         <ProjectReference Include="..\Quiz.WebApi\Quiz.WebApi.csproj"/>
     </ItemGroup>
