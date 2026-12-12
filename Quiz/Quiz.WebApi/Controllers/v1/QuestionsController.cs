@@ -9,6 +9,7 @@ namespace Quiz.WebApi.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/[controller]")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class QuestionsController : Controller
 {
     /// <summary>

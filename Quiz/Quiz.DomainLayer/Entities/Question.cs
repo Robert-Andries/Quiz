@@ -16,7 +16,7 @@ public class Question
             throw new ArgumentException("Text cannot be null or whitespace.", nameof(text));
         if (options == null || options.Count == 0)
             throw new ArgumentException("Options cannot be null or empty.", nameof(options));
-        if (corectOption == null || corectOption.Count < 2)
+        if (corectOption == null || corectOption.Count == 0)
             throw new ArgumentException("Correct options cannot be null or empty.", nameof(corectOption));
 
         Id = id;

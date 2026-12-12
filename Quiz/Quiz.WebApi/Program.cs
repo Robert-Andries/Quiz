@@ -20,7 +20,6 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddQuizVersioning();
-builder.Services.AddResponseCaching();
 builder.AddDependencyInjection();
 builder.AddHealthChecks();
 
@@ -44,8 +43,6 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/health");
 
 //app.UseHttpsRedirection();
-
-app.UseResponseCaching();
 
 app.UseAuthorization();
 

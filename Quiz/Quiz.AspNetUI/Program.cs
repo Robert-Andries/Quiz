@@ -5,7 +5,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddQuizDependencyInjection();
 builder.AddQuizHttpClients();
-await builder.AddSelfHealthCheck();
 
 var app = builder.Build();
 

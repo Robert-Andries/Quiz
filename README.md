@@ -40,7 +40,7 @@ a submission is scored against a server-side session that remembers exactly whic
 **Backend (Web API)**
 - .NET 9, ASP.NET Core Web API (controllers), API versioning (`Asp.Versioning.Mvc`)
 - Entity Framework Core 9 with SQL Server
-- Serilog (console), Swagger (Swashbuckle), health checks, response caching
+- Serilog (console), Swagger (Swashbuckle), health checks
 
 **Clients**
 - Web portal: ASP.NET Core MVC with Razor views
@@ -145,15 +145,18 @@ question that was already answered, the controller ignores it instead of recordi
 **Configuration is checked at runtime**
 The `/health` endpoint runs a custom health check (`AppSettingsFile`) that fails when `NumberOfQuestions` is not
 positive, when `MaxNumberOfWrongAnswers` is negative or not smaller than `NumberOfQuestions`, or when the connection
-string is missing. The web portal checks `/health` at startup and shows an error page instead of a broken quiz when
-the API is not healthy.
+string is missing. The web portal checks `/health` before each new quiz. If the check fails, the portal shows an
+error page. The next attempt checks the API again.
+
+The API and web portal send `Cache-Control: no-store` on quiz responses so each start creates a fresh session.
 
 **Testing**
 
 | Suite | Tests |
 |---|---|
-| Unit tests (`Quiz.UnitTests`): application services, controllers, session store | 38 |
-| API tests (`Quiz.ApiTests`): the real API pipeline with `WebApplicationFactory` and an InMemory database | 8 |
+| `Quiz.UnitTests` (domain, services, controllers, web portal and persistence) | 42 |
+| `Quiz.ApiTests` (API pipeline with `WebApplicationFactory` and an InMemory database) | 9 |
+| `Quiz.WPFUI.Tests` (desktop quiz submission and recovery) | 3 |
 
 ## Getting Started
 
@@ -220,7 +223,7 @@ $env:Api__HealthEndpoint = "http://localhost:5050/health"
 dotnet run --project Quiz.AspNetUI --launch-profile http
 ```
 
-The portal runs at http://localhost:8080. Start the API first: the portal checks the API's health once, at startup.
+The portal runs at http://localhost:8080. The API must be available when you start a quiz.
 
 ### 6. Start the desktop client (Windows)
 

@@ -7,9 +7,10 @@ using Quiz.DomainLayer.Value_Objects;
 
 namespace Quiz.AspNetUI.Controllers;
 
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class QuizController : Controller
 {
-    private readonly HttpClient _client;
+    private readonly IHttpClientFactory _clientFactory;
     private readonly ILogger<QuizController> _logger;
     private readonly QuizUiService _quizUiService;
 
@@ -17,18 +18,23 @@ public class QuizController : Controller
     {
         _logger = logger;
         _quizUiService = quizUiService;
-        _client = clientFactory.CreateClient("api");
+        _clientFactory = clientFactory;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
     {
         try
         {
-            using var response = await _client.GetAsync("");
+            using var healthClient = _clientFactory.CreateClient("apiHealth");
+            using var health = await healthClient.GetAsync("", cancellationToken);
+            health.EnsureSuccessStatusCode();
+
+            using var client = _clientFactory.CreateClient("api");
+            using var response = await client.GetAsync("", cancellationToken);
             response.EnsureSuccessStatusCode();
 
-            var responseBody = await response.Content.ReadAsStringAsync();
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
             if (string.IsNullOrEmpty(responseBody))
             {
                 _logger.LogWarning("Received empty response from the API.");
@@ -62,11 +68,12 @@ public class QuizController : Controller
             QuizViewModel viewModel = new QuizViewModel(quiz);
             return View(viewModel);
         }
-        catch (HttpRequestException e)
+        catch (Exception e) when (e is HttpRequestException or UriFormatException ||
+                                  e is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(e, "An error occurred while fetching quiz data from the API.");
+            _logger.LogError(e, "The quiz API was unavailable when starting a quiz.");
             return RedirectToAction("Error", "Home",
-                new { message = "An internal error has occured! Please try again later." });
+                new { message = "The quiz service is unavailable. Please try again later." });
         }
     }
 

@@ -40,6 +40,18 @@ public class QuestionsApiTests : IClassFixture<CustomWebApplicationFactory<Progr
     }
 
     [Fact]
+    public async Task GetQuestionsSet_DoesNotCacheOrReuseQuizSessions()
+    {
+        using var first = await _client.GetAsync(Endpoint);
+        first.EnsureSuccessStatusCode();
+        Assert.True(first.Headers.CacheControl?.NoStore);
+        var quiz = await first.Content.ReadFromJsonAsync<DomainLayer.Entities.Quiz>();
+
+        var next = await StartQuiz();
+        next.QuizId.Should().NotBe(quiz!.QuizId);
+    }
+
+    [Fact]
     public async Task GetQuestionsSet_ReturnsQuizWithIdAndNoCorrectAnswers()
     {
         var quiz = await StartQuiz();
