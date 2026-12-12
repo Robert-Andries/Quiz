@@ -10,7 +10,7 @@ Key features include:
 - **Quiz Generation**: Random question selection with state management and validation.
 - **Scoring**: Calculation of statistics and scoring after quiz completion.
 - **Cross-Platform Access**: Support for Web, Desktop (WPF), and API interactions.
-- **Security & Reliability**: API Rate limiting, health checks, and CI pipeline SAST scanning.
+- **Security & Reliability**: Health checks and CI pipeline SAST scanning.
 
 ## Technical Architecture
 

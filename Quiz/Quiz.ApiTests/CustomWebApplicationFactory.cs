@@ -12,9 +12,6 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // The API allows 10 requests per minute per IP; the tests make more than that.
-        builder.UseSetting("IpRateLimiting:GeneralRules:0:Limit", "10000");
-
         builder.ConfigureTestServices(services =>
         {
             var descriptors = services.Where(d => 

@@ -1,4 +1,3 @@
-using AspNetCoreRateLimit;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json;
 using Quiz.PersistenceLayer.DbContexts;
@@ -22,7 +21,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddQuizVersioning();
 builder.Services.AddResponseCaching();
-builder.AddQuizRateLimiting();
 builder.AddDependencyInjection();
 builder.AddHealthChecks();
 
@@ -52,8 +50,6 @@ app.UseResponseCaching();
 app.UseAuthorization();
 
 app.MapControllers();
-
-app.UseIpRateLimiting();
 
 app.Run();
 

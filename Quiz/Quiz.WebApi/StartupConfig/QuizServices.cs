@@ -1,5 +1,4 @@
 ﻿using Asp.Versioning;
-using AspNetCoreRateLimit;
 using Quiz.WebApi.HealthChecks;
 
 namespace Quiz.WebApi.StartupConfig;
@@ -17,20 +16,6 @@ public static class QuizServices
             opts.DefaultApiVersion = new ApiVersion(1, 0);
             opts.ReportApiVersions = true;
         });
-    }
-
-    /// <summary>
-    /// Adds rate limiting services to the service collection.
-    /// </summary>
-    public static void AddQuizRateLimiting(this WebApplicationBuilder builder)
-    {
-        builder.Services.AddMemoryCache();
-        builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
-        builder.Services.AddSingleton<IIpPolicyStore, MemoryCacheIpPolicyStore>();
-        builder.Services.AddSingleton<IRateLimitCounterStore, MemoryCacheRateLimitCounterStore>();
-        builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
-        builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
-        builder.Services.AddInMemoryRateLimiting();
     }
 
     /// <summary>
