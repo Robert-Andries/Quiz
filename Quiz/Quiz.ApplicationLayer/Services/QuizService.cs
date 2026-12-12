@@ -1,5 +1,6 @@
 ﻿using Quiz.DomainLayer.Entities;
 using Quiz.DomainLayer.Interfaces;
+using Quiz.DomainLayer.Value_Objects;
 
 namespace Quiz.ApplicationLayer.Services;
 
@@ -32,19 +33,39 @@ public class QuizService
     }
 
     /// <summary>
-    ///     Calculates and returns the statistics for a given quiz.
+    ///     Scores the answers against the questions the server gave out in <paramref name="session" />.
+    ///     A question with no answer counts as wrong.
     /// </summary>
-    /// <exception cref="InvalidOperationException">There is a question in input that is not present on server</exception>
-    public async Task<Statistics> CalculateStatistics(DomainLayer.Entities.Quiz quiz)
+    /// <exception cref="ArgumentNullException">Session is null, or an answer in the list is null</exception>
+    /// <exception cref="ArgumentException">
+    ///     An answer is for a question that is not part of the session, or a question is answered more than once
+    /// </exception>
+    public async Task<Statistics> CalculateStatistics(QuizSession session, IEnumerable<SelectedAnswer>? answers)
     {
-        await EnsureQuizValidity(quiz);
-        var numberOfQuestions = quiz.NumberOfQuestions;
+        ArgumentNullException.ThrowIfNull(session);
+        var answerList = answers?.ToList() ?? new List<SelectedAnswer>();
+
+        var sessionQuestionIds = session.QuestionIds.ToHashSet();
+        var answersByQuestion = new Dictionary<int, SelectedAnswer>();
+        foreach (var answer in answerList)
+        {
+            if (answer is null)
+                throw new ArgumentNullException(nameof(answers), "Answers cannot contain null entries.");
+            if (!sessionQuestionIds.Contains(answer.QuestionId))
+                throw new ArgumentException(
+                    $"Question with id {answer.QuestionId} is not part of this quiz.", nameof(answers));
+            if (!answersByQuestion.TryAdd(answer.QuestionId, answer))
+                throw new ArgumentException(
+                    $"Question with id {answer.QuestionId} is answered more than once.", nameof(answers));
+        }
+
         var numberOfWrongAnswers = 0;
-        foreach (var answer in quiz.Answer)
-            if (await _questionService.CheckQuestionResponse(answer) == false)
+        foreach (var questionId in session.QuestionIds)
+            if (!answersByQuestion.TryGetValue(questionId, out var answer) ||
+                await _questionService.CheckQuestionResponse(answer) == false)
                 numberOfWrongAnswers++;
 
-        return new Statistics(numberOfQuestions, numberOfWrongAnswers, _maxNumberOfWrongAnswers);
+        return new Statistics(session.QuestionIds.Count, numberOfWrongAnswers, _maxNumberOfWrongAnswers);
     }
 
     /// <summary>

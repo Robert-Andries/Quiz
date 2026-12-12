@@ -79,4 +79,22 @@ public class CheckQuestionResponse
         // Assert
         result.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task RepeatedOption_ShouldNotStandInForAnotherCorrectOption()
+    {
+        // Arrange
+        var mockRepository = new Mock<IQuestionRepository>();
+        var questionService = new Quiz.ApplicationLayer.Services.QuestionService(mockRepository.Object);
+        var answer = new SelectedAnswer { QuestionId = 1, SelectedAnswers = new List<int> { 0, 0 } };
+        var questionFromRepo = new Question { Id = 1, CorectOption = new List<int> { 0, 1 } };
+
+        mockRepository.Setup(repo => repo.GetQuestionById(It.IsAny<int>())).ReturnsAsync(questionFromRepo);
+
+        // Act
+        var result = await questionService.CheckQuestionResponse(answer);
+
+        // Assert
+        result.Should().BeFalse();
+    }
 }

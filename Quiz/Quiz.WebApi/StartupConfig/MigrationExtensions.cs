@@ -9,6 +9,8 @@ public static class MigrationExtensions
     {
         using var scope = app.ApplicationServices.CreateScope();
         using var questionsDbContext = scope.ServiceProvider.GetRequiredService<QuestionsDbContext>();
-        questionsDbContext.Database.Migrate();
+        // Migrations only apply to a relational database (not to the InMemory provider used by the API tests).
+        if (questionsDbContext.Database.IsRelational())
+            questionsDbContext.Database.Migrate();
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Quiz.AspNetUI.Services;
 using Quiz.DomainLayer.Entities;
+using Quiz.DomainLayer.Value_Objects;
 
 namespace Quiz.AspNetUI.Controllers;
 
@@ -24,7 +25,8 @@ public class FinishController : Controller
     public async Task<IActionResult> Index(int quizId)
     {
         var quiz = await _quizUiService.GetQuizById(quizId);
-        var jsonText = JsonConvert.SerializeObject(quiz);
+        var submission = new QuizSubmission(quiz.QuizId, quiz.Answer);
+        var jsonText = JsonConvert.SerializeObject(submission);
         try
         {
             using var response =

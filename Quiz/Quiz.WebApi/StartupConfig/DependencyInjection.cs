@@ -17,5 +17,7 @@ public static class DependencyInjection
             builder.Configuration.GetSection("QuizSettings"));
         builder.Services.AddSingleton<IQuizSettings>(sp => sp.GetRequiredService<IOptions<QuizSettings>>().Value);
         builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+        // Sessions live in memory, so they must outlive a single request.
+        builder.Services.AddSingleton<IQuizSessionRepository, InMemoryQuizSessionRepository>();
     }
 }

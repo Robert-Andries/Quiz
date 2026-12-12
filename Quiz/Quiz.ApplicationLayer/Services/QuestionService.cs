@@ -41,15 +41,10 @@ public class QuestionService
         if (question is null)
             throw new ArgumentException($"Question with id {answer.QuestionId} is not found on repository.");
 
-        var correctOptions = question.CorectOption.Distinct();
-        if (correctOptions.Count() != answer.SelectedAnswers.Count())
-            return false;
-
-        foreach (var selectedAnswer in answer.SelectedAnswers)
-            if (correctOptions.Contains(selectedAnswer) == false)
-                return false;
-
-        return true;
+        // Compare as sets: selecting the same correct option twice must not stand in for another correct option.
+        var correctOptions = question.CorectOption.ToHashSet();
+        var selectedOptions = (answer.SelectedAnswers ?? new List<int>()).ToHashSet();
+        return correctOptions.SetEquals(selectedOptions);
     }
 
     /// <summary>

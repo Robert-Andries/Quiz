@@ -23,6 +23,12 @@ public class Quiz
     }
 
     public int Id { get; set; }
+
+    /// <summary>
+    ///     Id of the server-side quiz session. Send it back with the answers to get the result.
+    /// </summary>
+    public Guid QuizId { get; set; }
+
     public int CurentQuestionIndex { get; set; }
     public bool IsComplete { get; set; }
     public int NumberOfQuestions => Questions.Count();

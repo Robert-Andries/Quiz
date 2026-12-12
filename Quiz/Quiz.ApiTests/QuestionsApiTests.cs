@@ -1,13 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Quiz.DomainLayer.Entities;
+using Quiz.DomainLayer.Value_Objects;
+using Quiz.PersistenceLayer.DbContexts;
 using Xunit;
 
 namespace Quiz.ApiTests;
 
 public class QuestionsApiTests : IClassFixture<CustomWebApplicationFactory<Program>>
 {
+    private const string Endpoint = "/api/v1/Questions";
     private readonly HttpClient _client;
     private readonly CustomWebApplicationFactory<Program> _factory;
 
@@ -17,51 +21,111 @@ public class QuestionsApiTests : IClassFixture<CustomWebApplicationFactory<Progr
         _client = factory.CreateClient();
     }
 
-    [Fact]
-    public async Task GetQuestionsSet_ReturnsOk_WhenQuestionsExist()
+    private async Task<DomainLayer.Entities.Quiz> StartQuiz()
     {
-        // Act
-        var response = await _client.GetAsync("/api/v1/Questions");
+        var response = await _client.GetAsync(Endpoint);
+        response.EnsureSuccessStatusCode();
+        var quiz = await response.Content.ReadFromJsonAsync<DomainLayer.Entities.Quiz>();
+        quiz.Should().NotBeNull();
+        return quiz!;
+    }
 
-        response.EnsureSuccessStatusCode(); 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    private List<SelectedAnswer> CorrectAnswersFor(DomainLayer.Entities.Quiz quiz)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<QuestionsDbContext>();
+        return quiz.Questions
+            .Select(q => new SelectedAnswer(q.Id, db.Questions.Single(x => x.Id == q.Id).CorectOption.ToList()))
+            .ToList();
     }
 
     [Fact]
-    public async Task PostQuiz_ReturnsOk_WhenQuizIsValid()
+    public async Task GetQuestionsSet_ReturnsQuizWithIdAndNoCorrectAnswers()
     {
-        // 1. Get a valid quiz first
-        var getResponse = await _client.GetAsync("/api/v1/Questions");
-        getResponse.EnsureSuccessStatusCode();
-        var quiz = await getResponse.Content.ReadFromJsonAsync<DomainLayer.Entities.Quiz>();
-        
-        // 2. Simulate completing the quiz
-        // If we have questions, we need to ensure RemainingQuestions == 0
-        // RemainingQuestions = Count - Index - 1
-        // So Index should be Count - 1.
-        if (quiz != null && quiz.Questions != null && quiz.Questions.Count > 0)
+        var quiz = await StartQuiz();
+
+        quiz.QuizId.Should().NotBeEmpty();
+        quiz.Questions.Should().NotBeEmpty();
+        quiz.Questions.Should().OnlyContain(q => q.CorectOption.Count == 0);
+    }
+
+    [Fact]
+    public async Task PostQuiz_Passes_WhenAllAnswersAreCorrect()
+    {
+        var quiz = await StartQuiz();
+
+        var response = await _client.PostAsJsonAsync(Endpoint,
+            new QuizSubmission(quiz.QuizId, CorrectAnswersFor(quiz)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var statistics = await response.Content.ReadFromJsonAsync<Statistics>();
+        statistics!.IsPassed.Should().BeTrue();
+        statistics.NumberOfQuestions.Should().Be(quiz.Questions.Count);
+        statistics.WrongAnswers.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task PostQuiz_Fails_WhenAnswersAreEmpty()
+    {
+        var quiz = await StartQuiz();
+
+        var response = await _client.PostAsJsonAsync(Endpoint,
+            new QuizSubmission(quiz.QuizId, new List<SelectedAnswer>()));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var statistics = await response.Content.ReadFromJsonAsync<Statistics>();
+        statistics!.IsPassed.Should().BeFalse();
+        statistics.NumberOfQuestions.Should().Be(quiz.Questions.Count);
+        statistics.WrongAnswers.Should().Be(quiz.Questions.Count);
+    }
+
+    [Fact]
+    public async Task PostQuiz_ReturnsBadRequest_WhenAnswerIsForQuestionNotInQuiz()
+    {
+        var quiz = await StartQuiz();
+        int foreignQuestionId;
+        using (var scope = _factory.Services.CreateScope())
         {
-            quiz.CurentQuestionIndex = quiz.Questions.Count - 1;
-            // Also need to set IsComplete? EnsureQuizValidity checks RemainingQuestions > 0.
-            // It doesn't check IsComplete directly in standard validation unless stated.
-            // QuizService.EnsureQuizValidity:
-            // if (checkRemainingQuestions && quiz.RemainingQuestions > 0) throw...
+            var db = scope.ServiceProvider.GetRequiredService<QuestionsDbContext>();
+            var quizQuestionIds = quiz.Questions.Select(q => q.Id).ToList();
+            foreignQuestionId = db.Questions.Select(q => q.Id).ToList().First(id => !quizQuestionIds.Contains(id));
         }
 
-        // 3. Post back
-        var response = await _client.PostAsJsonAsync("/api/v1/Questions", quiz);
+        var answers = CorrectAnswersFor(quiz);
+        answers.Add(new SelectedAnswer(foreignQuestionId, new List<int> { 0, 1 }));
+        var response = await _client.PostAsJsonAsync(Endpoint, new QuizSubmission(quiz.QuizId, answers));
 
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
-    
-    [Fact]
-    public async Task PostQuiz_ReturnsBadRequest_WhenQuizIsNull()
-    {
-        // Act
-        var response = await _client.PostAsJsonAsync("/api/v1/Questions", (DomainLayer.Entities.Quiz)null);
 
-        // Assert
+    [Fact]
+    public async Task PostQuiz_ReturnsNotFound_WhenQuizIdIsUnknown()
+    {
+        var response = await _client.PostAsJsonAsync(Endpoint,
+            new QuizSubmission(Guid.NewGuid(), new List<SelectedAnswer>()));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task PostQuiz_ReturnsFirstResult_WhenSubmittedAgain()
+    {
+        var quiz = await StartQuiz();
+        await _client.PostAsJsonAsync(Endpoint, new QuizSubmission(quiz.QuizId, new List<SelectedAnswer>()));
+
+        var response = await _client.PostAsJsonAsync(Endpoint,
+            new QuizSubmission(quiz.QuizId, CorrectAnswersFor(quiz)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var statistics = await response.Content.ReadFromJsonAsync<Statistics>();
+        statistics!.IsPassed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task PostQuiz_ReturnsBadRequest_WhenSubmissionIsNull()
+    {
+        var response = await _client.PostAsJsonAsync(Endpoint, (QuizSubmission?)null);
+
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

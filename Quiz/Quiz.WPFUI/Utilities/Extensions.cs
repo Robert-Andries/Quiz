@@ -2,6 +2,7 @@
 using System.Text;
 using Newtonsoft.Json;
 using Quiz.DomainLayer.Entities;
+using Quiz.DomainLayer.Value_Objects;
 
 namespace Quiz.WPFUI.Utilities;
 
@@ -22,7 +23,8 @@ public static class Extensions
             throw new InvalidOperationException("Client base address is not set.");
         try
         {
-            var jsonText = JsonConvert.SerializeObject(quiz);
+            var submission = new QuizSubmission(quiz.QuizId, quiz.Answer);
+            var jsonText = JsonConvert.SerializeObject(submission);
             using var response =
                 await client.PostAsync("", new StringContent(jsonText, Encoding.UTF8, "application/json"));
             response.EnsureSuccessStatusCode();
